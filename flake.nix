@@ -28,7 +28,10 @@
             fi
             # The store vendor copy only changes with Cargo.lock; the per-build
             # copy gets new mtimes, which would rebuild every dependency.
-            sed -i "s|^directory = .*|directory = \"${cargoDeps}\"|" "$NIX_BUILD_TOP/.cargo/config.toml"
+            # A fixed path for the vendored crates (a symlink, set under the lock
+            # below): cargo fingerprints each dependency by its path, so a new
+            # vendor folder in the store (any Cargo.lock change) rebuilt them all.
+            sed -i "s|^directory = .*|directory = \"$workDir/vendor\"|" "$NIX_BUILD_TOP/.cargo/config.toml"
             (
               # Writable by everyone: each build may run as a different nixbld
               # user. Kept to this subshell so the outputs get normal modes.
@@ -40,6 +43,7 @@
               # same steps, and two syncs into src/ would mix their files.
               exec {lock}>>"$workDir/.lock"
               flock "$lock"
+              ln -sfn ${cargoDeps} "$workDir/vendor.new" && mv -fT "$workDir/vendor.new" "$workDir/vendor"
               # Nix seeds GCC with the output's hash (-frandom-seed), which
               # differs per commit and in devloop's builds; bindgen reruns on
               # any change to its clang flags, and everything above it with
