@@ -26,3 +26,12 @@ wgpu = "30.0"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# Optimized for everyday use (devloop runs the app from this build): -O3,
+# no debug info, assertions or overflow checks; incremental.
+[profile.dev]
+opt-level = 3
+debug = false
+debug-assertions = false
+overflow-checks = false
+incremental = true
